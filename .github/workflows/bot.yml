@@ -1,0 +1,35 @@
+name: Crypto bot
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch:          # lets you press "Run workflow" by hand
+
+concurrency:
+  group: crypto-bot
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python trading_bot.py once
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          LIVE_TRADING: ${{ vars.LIVE_TRADING || 'no' }}
+          SYMBOLS: ${{ vars.SYMBOLS || 'ALL' }}
+          MAX_POSITIONS: ${{ vars.MAX_POSITIONS || '1' }}
+          TRADE_DOLLARS: ${{ vars.TRADE_DOLLARS || '18' }}
+          STOP_LOSS_PCT: ${{ vars.STOP_LOSS_PCT || '3' }}
+          TAKE_PROFIT_PCT: ${{ vars.TAKE_PROFIT_PCT || '5' }}
+          MAX_DAILY_LOSS_PCT: ${{ vars.MAX_DAILY_LOSS_PCT || '10' }}
